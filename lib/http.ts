@@ -7,6 +7,8 @@ type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 interface RequestConfig extends Omit<RequestInit, "method" | "body"> {
   params?: Record<string, string | number | boolean>;
+  /** Throw on a 401 instead of logging out, e.g. for wrong login credentials. */
+  skipAuthRedirect?: boolean;
 }
 
 interface HttpResponse<T = unknown> {
@@ -156,7 +158,12 @@ function createHttp(baseURL: string) {
     body?: unknown,
     config: RequestConfig = {},
   ): Promise<HttpResponse<T>> {
-    const { params, headers: extraHeaders, ...restConfig } = config;
+    const {
+      params,
+      headers: extraHeaders,
+      skipAuthRedirect,
+      ...restConfig
+    } = config;
 
     // The token is in an HTTP-only cookie, so the browser cannot call the API
     // itself: it goes through the same-origin proxy route, which adds the
@@ -222,7 +229,7 @@ function createHttp(baseURL: string) {
     }
 
     if (!response.ok) {
-      if (response.status === 401) {
+      if (response.status === 401 && !skipAuthRedirect) {
         await handleUnauthorized();
       }
 

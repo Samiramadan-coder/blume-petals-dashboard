@@ -1,7 +1,7 @@
 "use client";
 
 import { toast } from "sonner";
-import { http } from "@/lib/http";
+import { getErrorMessage, http } from "@/lib/http";
 import { saveToken } from "@/lib/actions";
 import Input from "@/components/form/input";
 import { useTranslations } from "next-intl";
@@ -30,13 +30,14 @@ export default function LoginPage() {
       const { data: loginResponse } = await http.post<LoginResponse>(
         "/api/v1/auth/login",
         data,
+        { skipAuthRedirect: true },
       );
-      saveToken(loginResponse.data.token);
+      await saveToken(loginResponse.data.token);
       toast.success(t("LoginSuccess"));
       router.push("/");
     } catch (err) {
       console.error("Login error:", err);
-      toast.error(t("LoginFailed"));
+      toast.error(getErrorMessage(err) ?? t("LoginFailed"));
     }
   };
 
